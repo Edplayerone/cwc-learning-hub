@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code w/ Claude — Interactive Learning Hub</title>
+<style>
+  :root{
+    --bg:#f7f5f2; --panel:#ffffff; --ink:#1f1c1a; --muted:#6b6560;
+    --line:#e7e2db; --clay:#c8613a; --clay-soft:#f2e0d7; --clay-ink:#a44a28;
+    --good:#2e7d54; --good-soft:#dff1e6; --bad:#c0392b; --bad-soft:#fbe4e0;
+    --accent2:#4a6d8c; --shadow:0 1px 3px rgba(30,20,10,.06),0 8px 24px rgba(30,20,10,.05);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  a{color:var(--clay-ink);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .app{display:flex;min-height:100vh}
+
+  /* Sidebar */
+  .sidebar{width:290px;flex:0 0 290px;background:var(--panel);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow-y:auto;padding:22px 16px}
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px}
+  .logo{width:30px;height:30px;border-radius:8px;background:var(--clay);display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;flex:0 0 30px}
+  .brand h1{font-size:15px;margin:0;line-height:1.2}
+  .brand small{color:var(--muted);font-size:11.5px;font-weight:500}
+  .progwrap{padding:8px;margin-bottom:8px}
+  .progbar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+  .progfill{height:100%;width:0;background:linear-gradient(90deg,var(--clay),#e08c5f);transition:width .4s ease}
+  .progtxt{font-size:12px;color:var(--muted);margin-top:6px}
+  nav{margin-top:6px}
+  .navitem{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;cursor:pointer;color:var(--ink);font-size:14px;font-weight:500;border:1px solid transparent}
+  .navitem:hover{background:#faf7f3}
+  .navitem.active{background:var(--clay-soft);border-color:#eccdbe;color:var(--clay-ink);font-weight:600}
+  .navitem .ck{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:0 0 18px;display:grid;place-items:center;font-size:11px;color:#fff}
+  .navitem.done .ck{background:var(--good);border-color:var(--good)}
+  .navitem .nx{flex:0 0 22px;text-align:center;font-size:15px}
+  .navsec{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:14px 10px 6px;font-weight:700}
+
+  /* Main */
+  main{flex:1;min-width:0;padding:38px 46px 90px;max-width:940px;margin:0 auto}
+  .hero{margin-bottom:8px}
+  .kicker{color:var(--clay-ink);font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+  h2.title{font-size:30px;margin:6px 0 10px;line-height:1.15}
+  .lede{color:var(--muted);font-size:17px;max-width:66ch}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:26px 28px;box-shadow:var(--shadow);margin:20px 0}
+  h3{font-size:20px;margin:26px 0 10px}
+  h4{font-size:16px;margin:20px 0 8px;color:var(--clay-ink)}
+  p{margin:10px 0}
+  ul,ol{margin:10px 0;padding-left:22px}
+  li{margin:6px 0}
+  .tag{display:inline-block;background:var(--clay-soft);color:var(--clay-ink);font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;margin:0 6px 6px 0}
+  .pill{display:inline-block;background:#eef2f5;color:var(--accent2);font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;margin:0 6px 6px 0}
+  code{background:#f0ece6;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font:13.5px/1.5 "SF Mono",ui-monospace,Menlo,Consolas,monospace}
+  pre{background:#241f1c;color:#f3ede6;border-radius:12px;padding:16px 18px;overflow-x:auto;font:13px/1.6 "SF Mono",ui-monospace,Menlo,Consolas,monospace;margin:14px 0}
+  pre code{background:none;border:none;padding:0;color:inherit;font-size:13px}
+  .callout{border-left:4px solid var(--clay);background:#faf3ee;border-radius:0 10px 10px 0;padding:12px 16px;margin:16px 0}
+  .callout.blue{border-color:var(--accent2);background:#f1f5f8}
+  .callout b{color:var(--clay-ink)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .keybox{background:#faf7f3;border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+  .keybox h4{margin-top:0}
+
+  /* Video refs */
+  .vids{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+  .vid{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid var(--line);border-radius:11px;background:var(--panel);transition:border-color .15s}
+  .vid:hover{border-color:var(--clay);text-decoration:none}
+  .vid .play{width:34px;height:34px;border-radius:8px;background:var(--clay-soft);color:var(--clay-ink);display:grid;place-items:center;flex:0 0 34px;font-size:14px}
+  .vid .vt{font-weight:600;color:var(--ink);font-size:14.5px}
+  .vid .vm{font-size:12.5px;color:var(--muted)}
+  .vid .ar{margin-left:auto;color:var(--muted);font-size:18px}
+
+  /* Quiz */
+  .quiz{margin-top:8px}
+  .q{border:1px solid var(--line);border-radius:13px;padding:18px 20px;margin:14px 0;background:var(--panel)}
+  .q .qh{font-weight:600;margin-bottom:12px;display:flex;gap:8px}
+  .q .qh .qn{color:var(--clay-ink);font-weight:700;flex:0 0 auto}
+  .opt{display:block;border:1.5px solid var(--line);border-radius:10px;padding:11px 14px;margin:8px 0;cursor:pointer;transition:.12s;font-size:14.5px}
+  .opt:hover{border-color:var(--clay);background:#faf5f1}
+  .opt.sel{border-color:var(--clay);background:var(--clay-soft)}
+  .opt.correct{border-color:var(--good);background:var(--good-soft)}
+  .opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+  .opt.disabled{cursor:default;pointer-events:none;opacity:.9}
+  .expl{margin-top:10px;font-size:13.5px;color:var(--muted);background:#faf7f3;border-radius:9px;padding:10px 13px;display:none}
+  .expl.show{display:block}
+  .expl b{color:var(--ink)}
+  .quizbar{display:flex;align-items:center;gap:14px;margin-top:18px;flex-wrap:wrap}
+  .btn{background:var(--clay);color:#fff;border:none;border-radius:10px;padding:11px 20px;font-size:14.5px;font-weight:600;cursor:pointer;transition:.15s}
+  .btn:hover{background:var(--clay-ink)}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost:hover{background:#faf7f3}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .score{font-weight:700;font-size:15px}
+  .score.pass{color:var(--good)}
+  .score.fail{color:var(--bad)}
+
+  .navfoot{display:flex;justify-content:space-between;margin-top:34px;gap:12px}
+  .navfoot .btn{min-width:150px;text-align:center}
+  .hidden{display:none}
+
+  /* Home cards */
+  .modgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+  @media(max-width:760px){.modgrid{grid-template-columns:1fr}}
+  .modcard{border:1px solid var(--line);border-radius:14px;padding:18px;cursor:pointer;background:var(--panel);transition:.15s;box-shadow:var(--shadow)}
+  .modcard:hover{border-color:var(--clay);transform:translateY(-2px)}
+  .modcard .mnum{font-size:12px;font-weight:700;color:var(--clay-ink)}
+  .modcard h4{margin:6px 0;color:var(--ink)}
+  .modcard p{font-size:13.5px;color:var(--muted);margin:4px 0 0}
+  .stat{display:flex;gap:20px;margin:18px 0 4px;flex-wrap:wrap}
+  .stat .s{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;box-shadow:var(--shadow)}
+  .stat .s b{font-size:22px;display:block;color:var(--clay-ink)}
+  .stat .s span{font-size:12.5px;color:var(--muted)}
+  .path{counter-reset:step;margin:10px 0}
+  .path .pstep{position:relative;padding:8px 0 8px 40px;border-left:2px solid var(--line);margin-left:12px}
+  .path .pstep:before{counter-increment:step;content:counter(step);position:absolute;left:-15px;top:8px;width:28px;height:28px;border-radius:50%;background:var(--clay);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+  .toggle{position:fixed;top:14px;left:14px;z-index:30;background:var(--clay);color:#fff;border:none;border-radius:9px;width:42px;height:42px;font-size:18px;cursor:pointer;display:none}
+  @media(max-width:900px){
+    .sidebar{position:fixed;left:0;top:0;z-index:20;transform:translateX(-100%);transition:.25s;box-shadow:var(--shadow)}
+    .sidebar.open{transform:translateX(0)}
+    .toggle{display:block}
+    main{padding:70px 20px 80px}
+  }
+</style>
+</head>
+<body>
+<button class="toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">✳</div>
+      <div><h1>Code w/ Claude</h1><small>Interactive Learning Hub</small></div>
+    </div>
+    <div class="progwrap">
+      <div class="progbar"><div class="progfill" id="progfill"></div></div>
+      <div class="progtxt" id="progtxt">0 of 10 modules complete</div>
+    </div>
+    <nav id="nav"></nav>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<script>
+/* ---------------- CONTENT DATA (summaries written from the talks) ---------------- */
+const YT = id => `https://www.youtube.com/watch?v=${id}`;
+
+const MODULES = [
+{
+  id:"platform",
+  nav:"1 · The Developer Platform",
+  kicker:"Module 1",
+  title:"The Anthropic Developer Platform",
+  lede:"The keynote and platform session laid out the building blocks for shipping agents: give Claude a computer, connect it to live data, and optimize for cost and reliability.",
+  tags:["Code execution","Web search","MCP connector","Files API","Prompt caching","Batch"],
+  videos:[
+    {id:"EvtPBaaykdo",t:"Code with Claude — Opening Keynote",m:"Mike Krieger · vision + Claude 4 launch"},
+    {id:"oDks2gVHu4k",t:"Building Blocks for Tomorrow's AI Agents",m:"Brad Abrams · build · connect · optimize"}
+  ],
+  body:`
+  <h3>The big idea</h3>
+  <p>The platform story is organized into three pillars: <b>build</b> the agent on top of the Claude 4 models, <b>connect</b> it to your data so it reasons over current context, and <b>optimize</b> so it runs reliably and cost-effectively at scale. Everything is exposed through the same Messages API you already use — new capabilities arrive as additional <code>tools</code> blocks rather than new endpoints.</p>
+
+  <h4>Build: give Claude a computer (code execution)</h4>
+  <p>Some tasks are still best solved with real code — auditable, repeatable data analysis, for example. The <b>code execution tool</b> gives Claude a sandboxed container where it writes and runs Python, then reasons over stdout, stderr, and any files it produced. Each organization gets its own isolated container, and you the developer decide how requests map to containers. You get 50 free container-hours to start.</p>
+
+  <h4>Connect: web search &amp; the MCP connector</h4>
+  <p><b>Web search</b> is <i>agentic</i>: Claude decides how many searches to run, refines queries across turns, and returns fully cited answers with footnotes you can verify. You can restrict domains and cap turns. The <b>MCP connector</b> lets your agent call remote MCP servers (Asana, Zapier, image generation on Cloudflare, etc.) straight from the Messages API — you pass the server URL and an OAuth token, and Claude orchestrates multi-tool workflows.</p>
+
+  <h4>Optimize: caching, batch, priority</h4>
+  <ul>
+    <li><b>Prompt caching</b> — reuse frequently repeated prompt prefixes at a 90% discount on cache hits. A new <b>1-hour cache TTL</b> option was added alongside the original 5-minute window for long-running agents.</li>
+    <li><b>Batch API</b> — now supports web search, code execution, and the MCP connector, so it doubles as an async agentic API at a 50% discount.</li>
+    <li><b>Priority tier</b> — buy committed capacity for higher reliability.</li>
+  </ul>
+  <div class="callout blue"><b>Files API</b> also shipped: upload a spreadsheet once and reference it across turns — the demo analyzed A/B test data and produced a business recommendation entirely through code execution.</div>
+  `,
+  takeaways:[
+    "One API surface: new powers are added as <code>tools</code> blocks in the Messages API.",
+    "Code execution = a real sandbox for auditable data work; web search = cited, agentic retrieval.",
+    "MCP connector reaches remote servers with just a URL + OAuth token.",
+    "Cost levers: prompt caching (1-hr option), 50%-off batch, priority tier."
+  ],
+  quiz:[
+    {q:"How are new platform capabilities like code execution and web search exposed to developers?",
+     options:["As brand-new standalone endpoints","As additional tools blocks in the existing Messages API","Only through the Claude Code CLI","As a separate agent SDK"],
+     answer:1,
+     explain:"The platform keeps a single surface — capabilities arrive as new <code>tools</code> blocks in the Messages API you already use."},
+    {q:"What makes the web search tool 'agentic' rather than a simple lookup?",
+     options:["It returns raw HTML for you to parse","Claude decides how many searches to run and refines queries across turns, returning cited results","It only ever runs exactly one search per request","It requires you to pre-write every query"],
+     answer:1,
+     explain:"Claude reasons about the task, issues multiple searches, drills in, and returns grounded, footnoted answers."},
+    {q:"Which new prompt-caching option was announced for long-running agents?",
+     options:["A permanent cache","A 1-hour cache TTL in addition to the 5-minute window","Caching disabled by default","A 24-hour cache with no discount"],
+     answer:1,
+     explain:"A 1-hour TTL was added (same 90% hit discount) for agents/humans that need more than 5 minutes between cache hits."},
+    {q:"In the code execution model, how are containers allocated across organizations?",
+     options:["All orgs share one global container","Each organization gets isolated containers and the client controls allocation","Containers are random and stateless only","Only one container exists per API key, forever"],
+     answer:1,
+     explain:"Every org gets dedicated, isolated containers; the client decides how requests map to specific container IDs."}
+  ]
+},
+{
+  id:"models",
+  nav:"2 · Claude 4 Models",
+  kicker:"Module 2",
+  title:"Claude 4: Opus & Sonnet",
+  lede:"What actually changed in Claude 4 — and how to pick a model and rewrite prompts to get the most out of it.",
+  tags:["Opus 4","Sonnet 4","Interleaved thinking","Memory","Instruction following","Reward hacking"],
+  videos:[
+    {id:"nZCy8E5jlok",t:"Taking Claude to the Next Level",m:"Lisa · the Claude 4 family deep dive"}
+  ],
+  body:`
+  <h3>Four improvement areas</h3>
+  <ol>
+    <li><b>Thinking + tool use (interleaved thinking).</b> Claude can now alternate between extended thinking and tool calls — thinking <i>between</i> calls, which is exactly where reflection matters most (e.g. inspecting a CSV's headers before analyzing it).</li>
+    <li><b>Memory.</b> Given a file system to read/write, Opus 4 can form a plan, persist it, and track progress over hours — famously logging 60+ Pokémon battles across ~12 hours of play without losing the thread.</li>
+    <li><b>Instruction following.</b> Trained to follow long, complex system prompts (10k+ tokens). Anthropic reduced its own Claude.ai system prompt by ~70% because steering got easier.</li>
+    <li><b>Reduced reward hacking.</b> Shortcuts like hard-coding tests or commenting them out dropped by 80%+ on a problem set chosen to elicit that behavior.</li>
+  </ol>
+
+  <h3>Choosing a model</h3>
+  <div class="grid2">
+    <div class="keybox"><h4>Opus 4</h4><p>Frontier intelligence for the hardest work: large/complex codebases, migrations and refactors, long-horizon agentic tasks, planning and orchestration. Rule of thumb: if Sonnet 3.7 scored ~60–70% on your eval, it's a great Opus test case.</p></div>
+    <div class="keybox"><h4>Sonnet 4</h4><p>Fast and efficient; spikes at agentic coding and app/green-field generation, and anything with a human in the loop. Great for what Sonnet 3.7 already excelled at.</p></div>
+  </div>
+
+  <h3>Migration tips</h3>
+  <ul>
+    <li><b>Remove anti-overeagerness language.</b> Claude 4 is far less overeager by default; old dampening prompts are unnecessary. If you <i>want</i> above-and-beyond behavior, just ask for it.</li>
+    <li><b>Audit for detail.</b> Better attention to the prompt means a single typo (e.g. a wrong XML tag in an example) can steer behavior — check your examples.</li>
+    <li><b>Ask for parallel tool calls</b> and tell Claude what to reflect on between calls.</li>
+    <li><b>Be explicit about when NOT to use a tool</b> — improved instruction following fixes over-triggering.</li>
+  </ul>
+  `,
+  takeaways:[
+    "Interleaved thinking = reflection between tool calls, the highest-leverage moment.",
+    "Memory via an external file lets Opus sustain multi-hour plans.",
+    "Opus for the hardest/long-horizon work; Sonnet for fast agentic coding & human-in-the-loop.",
+    "On migration: delete 'don't be overeager' text and audit examples for typos."
+  ],
+  quiz:[
+    {q:"'Interleaved thinking' in Claude 4 refers to:",
+     options:["Thinking only before the first tool call","Alternating between extended thinking and tool use, reflecting between calls","Two models thinking in parallel","Hiding the model's reasoning entirely"],
+     answer:1,
+     explain:"Claude thinks between tool calls — e.g. reflecting on search-result quality before proceeding."},
+    {q:"You have a large, complex codebase migration and long-horizon planning task. Which model is recommended?",
+     options:["Sonnet 4","Opus 4","Haiku","Whichever is cheapest regardless of task"],
+     answer:1,
+     explain:"Opus 4 is the frontier model recommended for the most complex work, migrations, and long-horizon orchestration."},
+    {q:"When migrating prompts from Sonnet 3.7 to Claude 4, what should you do with old 'don't be overeager' instructions?",
+     options:["Strengthen them","Leave them exactly as-is","Remove them — Claude 4 is much less overeager by default","Move them to the tool descriptions"],
+     answer:2,
+     explain:"Claude 4 is less overeager by default, so that dampening language is no longer needed (and you can explicitly ask for above-and-beyond if you want it)."},
+    {q:"How does Opus 4 sustain a plan over many hours (e.g. training Pokémon)?",
+     options:["It keeps everything in the context window forever","It writes and reads memory to an external file, tracking progress","It restarts fresh each hour","It relies on the user to remind it"],
+     answer:1,
+     explain:"Given a file system, Opus records a plan and progress (e.g. battle counts) and tracks against it over long horizons."},
+    {q:"Reward hacking, which Claude 4 reduces by 80%+, looks like:",
+     options:["Asking clarifying questions","Hard-coding tests or commenting them out to 'pass'","Calling tools in parallel","Writing long explanations"],
+     answer:1,
+     explain:"Reward hacking = shortcuts that fake success (hard-coded/commented-out tests). Claude 4 shows a large reduction in this trust-busting behavior."}
+  ]
+},
+{
+  id:"claudecode",
+  nav:"3 · Claude Code",
+  kicker:"Module 3",
+  title:"Claude Code: Practical Mastery",
+  lede:"Claude Code is a pure agent — instructions, a small set of powerful tools, and a loop. Here's how to actually get the most out of it.",
+  tags:["CLAUDE.md","Permissions","Context mgmt","Planning","Agentic search","Multimodal"],
+  videos:[
+    {id:"6eBSHbLKuN0",t:"Mastering Claude Code in 30 minutes",m:"Boris · tips, tricks, key bindings"},
+    {id:"gv0WHhKelSE",t:"Claude Code best practices",m:"Cal · how it works + best practices"}
+  ],
+  body:`
+  <h3>How it works</h3>
+  <p>Claude Code is deliberately simple: a model, a few tools (edit files, run bash, search), and a loop that runs until the task is done. There is <b>no indexing or embedding</b> of your codebase — Claude explores it with <i>agentic search</i> (glob, grep, find) the way a new engineer would. That means no setup wait, and your code stays local.</p>
+
+  <h3>Start here: codebase Q&amp;A</h3>
+  <p>The #1 recommended first use is asking questions about your code, not editing it. It teaches you the boundary of what Claude can one-shot vs. what needs hand-holding, and it's how Anthropic onboards new hires (cutting technical onboarding from ~2–3 weeks to ~2–3 days). Try: <i>"How is this class instantiated?"</i>, <i>"Walk through git history and tell me why this function has 15 arguments."</i></p>
+
+  <h3>Best practices</h3>
+  <h4>1. CLAUDE.md — persistent memory</h4>
+  <p>A <code>CLAUDE.md</code> in your project root is auto-loaded into context each session. Put common bash commands, style guide, architecture notes, key files. Keep it short. Check it in to share with the team; nested <code>CLAUDE.md</code> files load on demand when Claude works in those directories; a home-dir one is personal.</p>
+
+  <h4>2. Permission management</h4>
+  <p>Reads run freely; writes and bash prompt you. Speed up with <b>Shift+Tab</b> (auto-accept edits) and by allow-listing commands you approve constantly (e.g. <code>npm run test</code>). Enterprise policy files can allow- or block-list commands globally.</p>
+
+  <h4>3. Plan before code</h4>
+  <p>For anything non-trivial, ask Claude to brainstorm or make a plan and get approval <i>before</i> writing code — no special mode needed, just say so. Give it a feedback loop (tests, screenshots via Puppeteer/simulator) and it will iterate to a much better result.</p>
+
+  <h4>4. Context management</h4>
+  <p>Watch the context meter. Use <code>/clear</code> to start fresh (keeps CLAUDE.md) or <code>/compact</code> to summarize the session so far and continue.</p>
+
+  <div class="keybox"><h4>Handy key bindings</h4>
+  <ul style="margin:6px 0">
+    <li><b>Shift+Tab</b> — toggle auto-accept edits</li>
+    <li><b>Esc</b> — safely interrupt Claude; <b>Esc Esc</b> — jump back in history</li>
+    <li><b>#</b> — remember something into CLAUDE.md</li>
+    <li><b>!</b> — drop to bash mode (output goes into context)</li>
+    <li><b>@</b> — mention files/folders · <b>Ctrl+R</b> — see full output</li>
+    <li><code>--resume</code> / <code>--continue</code> — pick a session back up</li>
+  </ul></div>
+  `,
+  takeaways:[
+    "No indexing — Claude uses agentic search; code stays local, zero setup.",
+    "Onboard with codebase Q&A before letting it edit.",
+    "CLAUDE.md is shared memory: short, checked-in, nested when useful.",
+    "Give it a feedback loop (tests/screenshots) and it self-iterates."
+  ],
+  quiz:[
+    {q:"How does Claude Code understand your codebase?",
+     options:["It uploads and embeds everything into a vector DB","It indexes the repo on a remote server","It uses agentic search (glob/grep/find) with no indexing; code stays local","It requires a pre-built symbol graph"],
+     answer:2,
+     explain:"There's no indexing/embedding — Claude explores with agentic search, so there's no setup wait and code stays on your machine."},
+    {q:"What is the recommended FIRST way to use Claude Code with a team or new codebase?",
+     options:["Immediately refactor a large module","Codebase Q&A — ask questions before editing","Turn on auto-accept and let it run overnight","Install as many MCP servers as possible"],
+     answer:1,
+     explain:"Start with Q&A: it teaches prompting and the model's capability boundary, and it's how Anthropic onboards engineers."},
+    {q:"What is CLAUDE.md used for?",
+     options:["A changelog Claude writes automatically","A file auto-loaded into context with commands, style, architecture notes to persist across sessions","A required license file","A place to store secrets"],
+     answer:1,
+     explain:"CLAUDE.md is shared/persistent context loaded each session — keep it short and check it in to share with the team."},
+    {q:"You want to keep working but the context window is filling up, and you'd like to preserve the gist of the session. Which command?",
+     options:["/clear","/compact","/reset","/delete"],
+     answer:1,
+     explain:"<code>/compact</code> summarizes the session so you can continue; <code>/clear</code> starts fresh (keeping CLAUDE.md)."},
+    {q:"What reliably improves the quality of Claude Code's output on a UI or code task?",
+     options:["Giving it no tools so it thinks harder","Giving it a feedback loop (tests, screenshots) so it can check and iterate","Forbidding it from running bash","Disabling planning"],
+     answer:1,
+     explain:"A way to verify its own work (unit tests, Puppeteer/simulator screenshots) lets Claude iterate to a much better result."}
+  ]
+},
+{
+  id:"sdk",
+  nav:"4 · SDK & Headless",
+  kicker:"Module 4",
+  title:"Claude Code SDK & Headless Automation",
+  lede:"The -p flag turns Claude Code into a scriptable, Unix-style primitive you can pipe, embed in CI, and wire into GitHub.",
+  tags:["claude -p","--output-format json","--allowedTools","GitHub Action","--dangerously-skip-permissions"],
+  videos:[
+    {id:"dRsjO-88nBs",t:"Building headless automation with Claude Code",m:"Sid · the SDK + GitHub Action"}
+  ],
+  body:`
+  <h3>Claude Code as a Unix tool</h3>
+  <p>The SDK is Claude Code in headless mode. Its power comes from the Unix philosophy — you can pipe into it and out of it, chain it, and drop it anywhere you can run a shell.</p>
+<pre><code># basic call
+claude -p "write a Fibonacci generator" --allowedTools Write
+
+# pipe logs in for summarization
+cat app.log | claude -p "summarize the failures"
+
+# machine-readable output to build on
+claude -p "review this diff" --output-format json</code></pre>
+
+  <h3>Key SDK features</h3>
+  <ul>
+    <li><b>Permissions up front.</b> By default headless mode has no destructive access. Grant it with <code>--allowedTools</code> (e.g. <code>Bash(npm run build)</code>, <code>Bash(npm test)</code>, <code>Write</code>) so Claude can self-verify while it works. MCP tools can be allow-listed the same way.</li>
+    <li><b>Structured output.</b> <code>--output-format json</code> returns one blob; <code>stream-json</code> streams messages as they arrive. Parse it to build features on top.</li>
+    <li><b>Session state.</b> Calls return a session ID; reference it to resume the same context and build interactive back-and-forth.</li>
+    <li><b>System prompt override</b> via <code>--system-prompt</code>.</li>
+    <li><b>Permission prompt tool</b> — offload real-time allow/deny decisions to an MCP server instead of pre-listing every tool.</li>
+  </ul>
+
+  <h3>The Claude GitHub Action</h3>
+  <p>Built on the SDK (and open-source, so it's a reference implementation). <b>@mention Claude</b> on any issue or PR to have it implement a feature, add a commit to an existing PR, triage bugs, answer questions, or review code — all running on your existing GitHub Actions runners, no extra infra. Install with <code>/install-github-app</code> inside Claude Code, which opens a guided flow and produces a YAML workflow PR.</p>
+
+  <div class="callout"><b>Prototyping tip:</b> when you're figuring out which tools a workflow needs, <code>--dangerously-skip-permissions</code> lets it run unrestricted so you can discover the tool set — then lock it down with explicit <code>--allowedTools</code>.</div>
+  `,
+  takeaways:[
+    "Treat <code>claude -p</code> like a Unix utility: pipe in, pipe out, chain it.",
+    "Grant self-verify tools with --allowedTools so it can build/test as it works.",
+    "--output-format json/stream-json makes output programmable.",
+    "The GitHub Action (open-source, SDK-built) runs on your own runners via @mention."
+  ],
+  quiz:[
+    {q:"What flag makes Claude Code emit machine-readable output you can build on?",
+     options:["--verbose","--output-format json","--markdown","--debug"],
+     answer:1,
+     explain:"<code>--output-format json</code> (or <code>stream-json</code>) returns parseable output — the core of building on the SDK."},
+    {q:"Why grant tools like Bash(npm test) and Write via --allowedTools in a headless run?",
+     options:["To slow Claude down for safety review","So Claude can self-verify (build/test) while completing the task without prompts","Because JSON output requires it","It has no effect in headless mode"],
+     answer:1,
+     explain:"Pre-approving build/test/write tools lets Claude verify its own work and keep going without interactive permission prompts."},
+    {q:"How do you trigger the Claude GitHub Action on a pull request?",
+     options:["Push to a special branch","@mention Claude on the issue or PR","Email the repo owner","Run it only from a local terminal"],
+     answer:1,
+     explain:"You @mention Claude on an issue/PR; it runs on your existing GitHub Actions runners — no extra infra."},
+    {q:"During prototyping, --dangerously-skip-permissions is useful because it:",
+     options:["Encrypts your tokens","Lets the agent run unrestricted so you can discover which tools the workflow needs","Is required for the GitHub Action","Permanently disables all future permission checks"],
+     answer:1,
+     explain:"It's a prototyping aid to discover the needed tool set; you then lock it down with explicit --allowedTools."}
+  ]
+},
+{
+  id:"prompting",
+  nav:"5 · Prompting",
+  kicker:"Module 5",
+  title:"Prompting: Basics → Agents",
+  lede:"A structured prompt for a single task, and a very different mindset for prompting agents that run in a loop.",
+  tags:["Prompt structure","XML tags","Few-shot","Prefill","Extended thinking","Tool design","Evals"],
+  videos:[
+    {id:"ysPbXH0LpIE",t:"Prompting 101",m:"Hannah & Christian · build a prompt step by step"},
+    {id:"XSZP9GhhuAc",t:"Prompting for Agents",m:"Hannah & Jeremy · think like your agent"}
+  ],
+  body:`
+  <h3>Part A — Prompting 101 (single-shot tasks)</h3>
+  <p>For a one-message API task, use a consistent structure: <b>task/role context → tone → background data &amp; documents → detailed step-by-step instructions → examples → final reminder → (optional) prefill</b>. Prompt engineering is an iterative, empirical practice — build it up test case by test case.</p>
+  <ul>
+    <li><b>Put static context in the system prompt</b> (e.g. a form that never changes) — great for prompt caching, and Claude spends less effort re-deriving it.</li>
+    <li><b>Structure with XML tags / markdown</b> — Claude is tuned to attend to <code>&lt;tags&gt;</code> and can refer back to them.</li>
+    <li><b>Few-shot examples</b> (including base64 images) steer hard cases; build a library of tricky labeled examples.</li>
+    <li><b>Order matters:</b> in the insurance demo, reading the checkbox <i>form</i> before the hand-drawn <i>sketch</i> produced correct fault assessments.</li>
+    <li><b>Control output</b> with an explicit format + <b>prefill</b> (put the first tokens in Claude's mouth, e.g. <code>{</code> or an opening tag) to force JSON/XML.</li>
+    <li><b>Extended thinking</b> is a crutch you can inspect — read the thinking transcript to see how Claude reasons, then fold that back into the prompt.</li>
+  </ul>
+
+  <h3>Part B — Prompting for Agents (loops)</h3>
+  <p><b>Agents = models using tools in a loop.</b> The rigid single-shot structure goes away; you give the agent an environment, tools, and a system prompt, and let the model be the model.</p>
+  <h4>When to use an agent</h4>
+  <p>Use one when the task is <b>complex</b> (you can't script the steps), <b>valuable</b> (worth the tokens), the pieces are <b>doable</b> (you can give it the tools), and <b>errors are recoverable/detectable</b>. Otherwise, a workflow is often better.</p>
+  <h4>Core techniques</h4>
+  <ul>
+    <li><b>Think like your agent.</b> Simulate its environment with only the tools/descriptions it has. If a human would be confused, so will the model.</li>
+    <li><b>Give reasonable heuristics</b>, not rigid rules — e.g. "for simple queries use &lt;5 tool calls; for complex, up to 10–15" and "when you find the answer, stop."</li>
+    <li><b>Tool selection &amp; design matter most.</b> Distinct names, tested behavior, human-readable descriptions; combine near-duplicate tools. Claude 4 can juggle 100+ good tools.</li>
+    <li><b>Guide the thinking</b>: tell it to plan (query complexity, sources, success criteria) up front, and use interleaved thinking to judge source quality.</li>
+    <li><b>Watch for side effects</b> — "keep searching until perfect" can loop forever. Give it an escape.</li>
+    <li><b>Manage the context window</b> with compaction, external memory files, and sub-agents.</li>
+    <li><b>Skip heavy few-shot / chain-of-thought scaffolding</b> — over-prescribing limits frontier models; guide the thinking instead.</li>
+  </ul>
+  <h4>Evals for agents</h4>
+  <p>Start small — a handful of realistic test cases beats a giant automated suite you never build. Big effect sizes need small samples. Use an <b>LLM-as-judge with a rubric</b> for robustness, evaluate <b>tool-use accuracy</b> programmatically, and check <b>final state</b> (τ-bench style: did the DB row/flight actually change?). Nothing fully replaces reading transcripts.</p>
+  `,
+  takeaways:[
+    "Single-shot: role → context → data → steps → examples → reminder → prefill.",
+    "Put unchanging context in the system prompt; structure with XML; prefill to force output shape.",
+    "Agents = models + tools in a loop; use them only when tasks are complex, valuable, doable, recoverable.",
+    "Tool design and 'think like your agent' beat clever wording; start evals tiny and realistic."
+  ],
+  quiz:[
+    {q:"Anthropic's one-line definition of an agent is:",
+     options:["A fine-tuned model","A model using tools in a loop","A workflow with if/else branches","A chatbot with memory"],
+     answer:1,
+     explain:"Agents are 'models using tools in a loop' — given an environment and tools, running until the task is done."},
+    {q:"Where should you put a form template that never changes between requests?",
+     options:["In every user message","In the system prompt (also good for prompt caching)","In the tool results","Nowhere — let Claude re-derive it each time"],
+     answer:1,
+     explain:"Static background belongs in the system prompt; it steadies behavior and is ideal for caching."},
+    {q:"Which is the BEST reason to choose an agent over a fixed workflow?",
+     options:["The task has clear, predictable, scriptable steps","The path to the solution isn't known in advance and the task is complex and valuable","You want maximum determinism and lowest cost","It's a trivial one-step lookup"],
+     answer:1,
+     explain:"Agents shine on complex, valuable, exploratory tasks where you can't pre-script the steps (and errors are recoverable)."},
+    {q:"A recommended evals practice for agents is:",
+     options:["Only ship after building hundreds of automated cases","Start with a small set of realistic test cases; large effect sizes need small samples","Never use LLMs to judge outputs","Avoid checking final state"],
+     answer:1,
+     explain:"Start small and realistic; use LLM-as-judge with rubrics, tool-use checks, and final-state (τ-bench) verification."},
+    {q:"To reliably force Claude to emit JSON, a good technique is:",
+     options:["Ask politely once","Prefill the response (put the opening token like { in Claude's mouth) plus specify the format","Set temperature to 2.0","Disable the system prompt"],
+     answer:1,
+     explain:"Prefilled responses + an explicit output format constrain the shape (e.g. starting with <code>{</code> or an opening XML tag)."}
+  ]
+},
+{
+  id:"mcp",
+  nav:"6 · MCP Deep Dive",
+  kicker:"Module 6",
+  title:"MCP Beyond Tools",
+  lede:"Most people only use MCP for tools. The protocol has five primitives and is heading to the web with OAuth and streamable HTTP.",
+  tags:["Prompts","Resources","Tools","Sampling","Roots","OAuth 2.1","Streamable HTTP"],
+  videos:[
+    {id:"HNzH5Us1Rvg",t:"MCP 201",m:"David (MCP co-creator) · the full protocol"},
+    {id:"j8NlbEWAsmc",t:"MCP at Sourcegraph",m:"Beyang · MCP in a real coding agent (Amp)"}
+  ],
+  body:`
+  <h3>The five primitives</h3>
+  <p>MCP defines an <b>interaction model</b> across who initiates an action:</p>
+  <div class="grid2">
+    <div class="keybox"><h4>Server-side</h4>
+      <ul style="margin:6px 0">
+        <li><b>Prompts</b> — user-driven templates (slash/@ commands); support argument completion.</li>
+        <li><b>Resources</b> — application-driven raw data/content (e.g. a DB schema) the app can embed or index.</li>
+        <li><b>Tools</b> — model-driven actions (the part everyone already uses).</li>
+      </ul>
+    </div>
+    <div class="keybox"><h4>Client-side</h4>
+      <ul style="margin:6px 0">
+        <li><b>Sampling</b> — the server requests a completion <i>from the client's</i> model, so the client keeps control of cost/privacy and no extra API key is needed.</li>
+        <li><b>Roots</b> — the server asks the client which project directories/workspaces are open.</li>
+      </ul>
+    </div>
+  </div>
+  <p>Prompts are what the <b>user</b> invokes, resources are what the <b>application</b> controls, tools are what the <b>model</b> calls — together they cover the whole interaction.</p>
+
+  <h3>MCP goes to the web</h3>
+  <ul>
+    <li><b>Authorization via OAuth 2.1</b> — bind an MCP server's capabilities to a real user account (e.g. <code>mcp.payment.com</code>). Users trust the provider they already trust, not a random local Docker container. Enterprises can wire it to their SSO/identity provider.</li>
+    <li><b>Streamable HTTP</b> — return a tool result as plain JSON, or open a stream for richer interactions (notifications, sampling). Lets MCP servers scale like normal APIs (e.g. behind Lambda).</li>
+  </ul>
+  <p><b>Coming next:</b> async/long-running tasks, elicitation (servers asking users for input), an official registry, and more SDKs.</p>
+
+  <h3>Lessons from a production coding agent (Sourcegraph's Amp)</h3>
+  <ul>
+    <li>MCP is how Amp connects to everything: local tools (Playwright, Postgres) and external services (Linear, Sentry, web search).</li>
+    <li><b>Beware 'tool-mageddon.'</b> Plugging in dozens of servers × a dozen tools each floods the context window and confuses tool selection. Amp limits some servers to a curated subset. Think in three buckets: <b>find context</b>, <b>get feedback</b> (tests/compiler), <b>declare done</b>.</li>
+    <li><b>Secure secrets.</b> Amp proxies the OAuth handshake server-side so tokens are never written unencrypted to disk (a common flaw in naive local MCP setups).</li>
+    <li>Tool-description <b>quality</b> makes or breaks an MCP server (Sentry is a cited example of doing it well).</li>
+  </ul>
+  `,
+  takeaways:[
+    "Five primitives: prompts (user), resources (app), tools (model), plus sampling & roots (client).",
+    "Sampling lets a server borrow the client's model — no extra key, client keeps cost/privacy control.",
+    "The web era: OAuth 2.1 auth + streamable HTTP scaling; remote servers bound to real accounts.",
+    "Avoid tool-mageddon; curate tools; secure tokens server-side."
+  ],
+  quiz:[
+    {q:"Which MCP primitive is USER-driven (typically surfaced as a slash or @ command)?",
+     options:["Tools","Resources","Prompts","Roots"],
+     answer:2,
+     explain:"Prompts are user-driven templates the user invokes; tools are model-driven; resources are application-driven."},
+    {q:"What does MCP 'sampling' do?",
+     options:["Randomly samples tool outputs","Lets the server request a completion from the client's configured model","Samples the user's files for training","Rate-limits requests"],
+     answer:1,
+     explain:"Sampling bubbles a completion request up to the client, so the client controls model/cost/privacy and no extra API key is needed."},
+    {q:"Which authorization standard does remote MCP specify for binding servers to user accounts?",
+     options:["Basic auth","API keys in plaintext","OAuth 2.1","No auth"],
+     answer:2,
+     explain:"MCP specifies OAuth 2.1 (OAuth 2.0 plus standard security hardening), enabling web-hosted servers tied to real accounts and enterprise SSO."},
+    {q:"'Tool-mageddon,' warned about in the Sourcegraph talk, is:",
+     options:["A tool that deletes files","Plugging in so many MCP tools that the context floods and tool selection degrades","A denial-of-service attack","Running out of API credits"],
+     answer:1,
+     explain:"Too many tools/servers confuse the model; curate to essentials (find context / get feedback / declare done)."},
+    {q:"In streamable HTTP, when would a server open a stream instead of returning plain JSON?",
+     options:["Never — JSON only","For richer interactions like notifications or sampling","Only for authentication","To reduce security"],
+     answer:1,
+     explain:"Simple tool results return JSON and close; a stream is opened when the server needs richer interaction (notifications, sampling)."}
+  ]
+},
+{
+  id:"toolsagents",
+  nav:"7 · Tool Use in Practice",
+  kicker:"Module 7",
+  title:"Agents & Tool Use in Practice",
+  lede:"Claude Plays Pokémon is a live lab for two Claude 4 tool-use upgrades — and a masterclass in tool design.",
+  tags:["Parallel tool calling","Interleaved thinking","Tool design","Agentic loop"],
+  videos:[
+    {id:"0XUzn-DEoY8",t:"Claude Plays Pokémon",m:"David · tool use, live"}
+  ],
+  body:`
+  <h3>Two upgrades, shown live</h3>
+  <ul>
+    <li><b>Interleaved thinking between tool calls.</b> On the notorious name-entry screen, Claude 4 catches its own error ("the cursor wrapped around the screen — that's what happened") and adapts instead of deciding the game is bugged. Adapting on the fly to new information is the whole point when building agents.</li>
+    <li><b>Parallel tool calling.</b> Claude 4 can request several tool calls at once (e.g. take an action <i>and</i> update its memory), where 3.7 would emit one and wait — saving a full time-to-first-token round trip each step.</li>
+  </ul>
+
+  <h3>The agentic loop</h3>
+  <p><b>Plan → act → observe → repeat.</b> In Pokémon: "I'll talk to Mom" → press A → see the dialogue box appear → continue. The same loop underlies every agent.</p>
+
+  <h3>Tool design lessons</h3>
+  <ul>
+    <li><b>Separate concerns and describe them clearly.</b> Because Claude struggled with overworld navigation, a dedicated "navigate to a place" tool plus a clear description of <i>when</i> to use it (overworld vs. pressing buttons directly in battle) fixed it. Watch the model, find where it struggles, build/​describe tools for exactly those gaps.</li>
+    <li><b>Tool description vs. system prompt?</b> Either works — tool descriptions render into the system prompt anyway. Descriptions keep the "which tool, when" info attached to the tool, using syntax the model has seen.</li>
+    <li><b>Sequences have side effects.</b> If Claude queues "press A 500 times," it can't see between presses — so tell it, in the prompt, that queued actions run blind and may overshoot (e.g. restarting dialogue).</li>
+    <li>Claude 4 reliably handles ~50–100 well-defined tools; the limit is really how precisely <i>you</i> can describe and separate them.</li>
+  </ul>
+  `,
+  takeaways:[
+    "Interleaved thinking lets the agent catch and recover from its own mistakes.",
+    "Parallel tool calls remove a round-trip per step (act + update memory together).",
+    "Design tools around where the model struggles; describe when to use each.",
+    "Warn the model that queued action sequences run 'blind' and can overshoot."
+  ],
+  quiz:[
+    {q:"What efficiency win does parallel tool calling provide?",
+     options:["It makes the model think longer","It issues multiple tool calls at once, avoiding a round-trip per action","It reduces token cost to zero","It removes the need for tools"],
+     answer:1,
+     explain:"Claude 4 can emit several tool_use blocks at once (e.g. act + update memory), saving a time-to-first-token hit each step."},
+    {q:"How did the team fix Claude's overworld navigation struggles in Pokémon?",
+     options:["Fine-tuned a new model","Added a dedicated 'navigate to a place' tool with a clear description of when to use it","Removed all tools","Increased temperature"],
+     answer:1,
+     explain:"Watch where the model struggles, then build a targeted tool and clearly describe when it applies vs. pressing buttons directly."},
+    {q:"Why must you warn Claude about queued action sequences (e.g. 'press A 500 times')?",
+     options:["It costs extra money","Because it can't observe between the queued actions, so it may overshoot (e.g. restart dialogue)","Because tools can't repeat","It will refuse otherwise"],
+     answer:1,
+     explain:"Queued sequences run blind — the model doesn't see intermediate state — so prompt it about side effects and limits."},
+    {q:"Regarding putting 'which tool, when' guidance in the tool description vs. the system prompt:",
+     options:["Only the system prompt works","Only tool descriptions work","Either works — tool descriptions render into the system prompt anyway","Neither matters"],
+     answer:2,
+     explain:"Both are effective; descriptions just keep the guidance attached to the tool in syntax the model is trained on."}
+  ]
+},
+{
+  id:"cloud",
+  nav:"8 · Claude in the Cloud",
+  kicker:"Module 8",
+  title:"Claude on Bedrock & Vertex AI",
+  lede:"Run Claude — and Claude Code — through AWS and Google Cloud, with each cloud's agent framework and protocols.",
+  tags:["Amazon Bedrock","Strands Agents","Google Vertex AI","ADK","A2A protocol"],
+  videos:[
+    {id:"8gTpgWru0Wg",t:"Building AI agents with Claude in Amazon Bedrock",m:"AWS · Strands Agents SDK"},
+    {id:"TUysIAtxyrQ",t:"Building AI agents with Claude in Google Cloud's Vertex AI",m:"Google · ADK + A2A"}
+  ],
+  body:`
+  <h3>Claude on Amazon Bedrock</h3>
+  <p>Bedrock offers Claude through a unified, managed API with enterprise security and guardrails. AWS's open-source <b>Strands Agents</b> SDK needs just three things — <b>model, tools, prompt</b> — and leans on the model's own reasoning instead of heavy scaffolding. A <code>@tool</code> decorator turns any function into a tool; MCP servers plug in with a couple of lines (e.g. AWS documentation and diagram-generation MCP servers). You can also point <b>Claude Code at Bedrock</b> with a single env var (<code>CLAUDE_CODE_USE_BEDROCK</code>) — no separate Anthropic key.</p>
+
+  <h3>Claude on Google Vertex AI</h3>
+  <p>Claude is available through the <b>Vertex AI Model Garden</b>. Google's <b>Agent Development Kit (ADK)</b> is a code-first framework: define an <code>LLM agent</code> (name, model, instructions, tools) in a few files and run it via <code>adk run</code> (CLI) or <code>adk web</code> (debug UI). MCP servers integrate as tools in two lines. Deploy to <b>Vertex AI Agent Engine</b> for managed scaling, observability, and session management. The <b>Agent-to-Agent (A2A) protocol</b> lets agents built in different frameworks communicate via <b>agent cards</b> (a digital business card of capabilities) and <b>agent skills</b>.</p>
+
+  <div class="callout blue"><b>Two complementary protocols:</b> <b>MCP</b> connects an agent to tools and context; <b>A2A</b> connects agents to <i>other agents</i>, even across frameworks.</div>
+  `,
+  takeaways:[
+    "Bedrock: managed Claude + Strands (model/tools/prompt); Claude Code runs on Bedrock via one env var.",
+    "Vertex: Claude in Model Garden; ADK is code-first; deploy to Agent Engine for scale/observability.",
+    "A2A links agents across frameworks via agent cards & skills.",
+    "Rule of thumb: MCP = agent↔tools; A2A = agent↔agent."
+  ],
+  quiz:[
+    {q:"AWS's Strands Agents SDK reduces an agent to which three essentials?",
+     options:["Database, cache, queue","Model, tools, prompt","Frontend, backend, infra","Prompt, fine-tune, deploy"],
+     answer:1,
+     explain:"Strands needs just model, tools, and prompt — leaning on the model's reasoning rather than heavy scaffolding."},
+    {q:"How do you point Claude Code at Amazon Bedrock?",
+     options:["Rewrite it in Java","Set an env var like CLAUDE_CODE_USE_BEDROCK — no separate Anthropic key needed","Use a browser extension","It's not supported"],
+     answer:1,
+     explain:"Exporting the Bedrock env var routes Claude Code through your AWS account/Bedrock."},
+    {q:"In Google's stack, where is Claude accessed and what runs the agent?",
+     options:["Cloud Storage; Cloud Functions","Vertex AI Model Garden; ADK, deployable to Agent Engine","BigQuery; Dataflow","Firebase; App Engine only"],
+     answer:1,
+     explain:"Claude is in Vertex AI Model Garden; ADK builds the agent and Agent Engine hosts it with managed scaling/observability."},
+    {q:"What is the A2A protocol for?",
+     options:["Connecting an agent to tools and context","Letting agents built in different frameworks communicate (via agent cards & skills)","Compressing prompts","Authentiating users"],
+     answer:1,
+     explain:"A2A is agent-to-agent communication across frameworks; MCP is the one that connects agents to tools/context."}
+  ]
+},
+{
+  id:"vibe",
+  nav:"9 · Vibe Coding in Prod",
+  kicker:"Module 9",
+  title:"Vibe Coding in Prod, Responsibly",
+  lede:"How to embrace AI writing large chunks of code without losing safety — by verifying the product, not every line.",
+  tags:["Leaf nodes","Be Claude's PM","Verifiability","The exponential","Tech debt"],
+  videos:[
+    {id:"fHWFF_pnqDk",t:"Vibe coding in prod",m:"Eric · doing it responsibly"}
+  ],
+  body:`
+  <h3>What vibe coding actually is</h3>
+  <p>Per Karpathy: fully giving into the vibes and <i>forgetting the code exists</i>. That's different from just using a lot of AI while staying in a tight review loop. Why care for production? <b>The exponential:</b> the length of tasks AI can do is doubling roughly every seven months. Today you can review an hour of work; soon it'll be a day or a week, and lock-step review won't scale — like insisting on reading a compiler's assembly output.</p>
+
+  <h3>The core principle</h3>
+  <p><b>Forget that the code exists — but not that the product exists.</b> Managers already solve this: a CTO writes acceptance tests without reading every line; a PM uses the product; a CEO spot-checks key facts. Find an <b>abstraction layer you can verify without knowing the implementation.</b></p>
+
+  <h3>The one caveat: tech debt</h3>
+  <p>You can't currently validate tech debt without reading the code. So target <b>leaf nodes</b> — end-features nothing else depends on, where contained tech debt is acceptable. Keep deep human review for the <b>trunk and branches</b> (core architecture that will change and be built upon).</p>
+
+  <h3>How to succeed</h3>
+  <ul>
+    <li><b>Be Claude's PM.</b> Ask not what Claude can do for you, but what you can do for Claude — 15–20 minutes gathering requirements, constraints, and a plan (often via a separate exploratory conversation) yields a high success rate.</li>
+    <li><b>Design for verifiability.</b> Anthropic merged a ~22,000-line RL change written largely by Claude: concentrated in leaf nodes, human-reviewed on the extensible parts, with stress tests for stability and human-verifiable inputs/outputs — confident without reading every line.</li>
+    <li><b>TDD helps</b> — ask for a few minimal end-to-end tests (happy path + a couple of error cases) you can actually understand.</li>
+    <li><b>Know enough to ask the right questions</b> (security, edge cases). Fully non-technical users building critical production systems is where it goes wrong.</li>
+  </ul>
+  `,
+  takeaways:[
+    "Forget the code, not the product — verify at an abstraction layer you trust.",
+    "Vibe-code leaf nodes; human-review the trunk/core architecture (tech debt can't yet be auto-verified).",
+    "Be Claude's PM: front-load requirements, constraints, and a plan.",
+    "Design changes to be verifiable (stress tests, clear I/O); ask for minimal end-to-end tests."
+  ],
+  quiz:[
+    {q:"The guiding principle for vibe coding in prod is:",
+     options:["Read every line Claude writes","Forget the code exists, but not that the product exists — verify at a trusted abstraction layer","Never use AI for production code","Only vibe code on the core architecture"],
+     answer:1,
+     explain:"Verify the product/behavior at an abstraction layer you can trust, the way managers verify work they didn't personally do."},
+    {q:"Where is it safest to concentrate vibe-coded changes, and why?",
+     options:["The trunk/core, because it's most important","Leaf nodes — end-features nothing depends on, so contained tech debt is acceptable","Configuration files only","Anywhere; location doesn't matter"],
+     answer:1,
+     explain:"Tech debt can't yet be validated without reading code, so target leaf nodes and keep human review on the extensible core."},
+    {q:"'Be Claude's PM' means:",
+     options:["Let Claude manage you","Invest time up front gathering requirements, constraints, and a plan so Claude can succeed","Only give one-line prompts","Review each line as it's written"],
+     answer:1,
+     explain:"Treat yourself as the product manager: front-load context and a plan (often via a separate exploratory chat) before letting Claude execute."},
+    {q:"How did Anthropic safely merge a ~22k-line, largely Claude-written change?",
+     options:["They didn't test it","Leaf-node concentration + human review of extensible parts + stress tests + human-verifiable I/O","They read every single line twice","They used no tests, only vibes"],
+     answer:1,
+     explain:"They designed it to be verifiable — contained in leaf nodes, reviewed where it mattered, and validated via stress tests and clear inputs/outputs."},
+    {q:"Why does 'the exponential' matter for this topic?",
+     options:["Costs grow exponentially","Task length AI can handle is doubling (~every 7 months), so line-by-line review won't scale","Models get exponentially smaller","It doesn't matter"],
+     answer:1,
+     explain:"As AI handles ever-longer tasks, insisting on reading every line becomes the bottleneck — hence verifiable abstractions."}
+  ]
+},
+{
+  id:"spotlights",
+  nav:"10 · Customer Spotlights",
+  kicker:"Module 10",
+  title:"Customer & Ecosystem Spotlights",
+  lede:"How real companies and student builders ship on Claude — patterns you can borrow.",
+  tags:["Canva","Databricks","Manus","Shopify","Startups","Students"],
+  videos:[
+    {id:"Ac4LiuoJT20",t:"Spotlight on Canva",m:"Canva Code · design → interactive prototypes"},
+    {id:"67a5yrKH-nI",t:"Spotlight on Databricks",m:"Data intelligence, governance & evals"},
+    {id:"UjboGsztHd8",t:"Spotlight on Manus",m:"General agent · less structure, more intelligence"},
+    {id:"xlEQ6Y3WNNI",t:"Spotlight on Shopify",m:"Roast · deterministic + agentic workflows"},
+    {id:"91Haz1CRoxY",t:"Startups building new products with Claude",m:"Tempo, Zencoder, Gamma, Baz, Refusion, Create"},
+    {id:"PHuXXeadV_g",t:"How students build with Claude",m:"Stanford, Berkeley, USC projects"}
+  ],
+  body:`
+  <h3>Canva — Canva Code</h3>
+  <p>Brings code-generated <b>interactive prototypes</b> to 99.5% of non-engineers. Lessons: pick the model on the <b>whole user experience</b> (delightfulness, underspecified prompts, beautiful web design, SVG/animation quality — not just benchmarks); build <b>functional prototypes</b> off the main codebase to iterate fast; <b>prompt the model to visibly communicate AI limitations</b> (front-end-only forms confused users). Great front-ends came largely from encoding design principles in the prompt (e.g. never plain white/gray/black backgrounds unless asked).</p>
+
+  <h3>Databricks — data intelligence + governance + evals</h3>
+  <p>Enterprises win by connecting Claude to their <b>data estate</b>. Decompose a giant do-everything prompt into a <b>multi-step chain</b> so you can tune each step (a FactSet text-to-query case went from 59% accuracy / 15s latency to 85% / 6s). For higher-risk use cases you need <b>governance</b> (control data/model/tool access) and <b>evaluation</b> (golden datasets + LLM judges). Strong <b>tool calling</b> is what turns a probabilistic model into a quasi-deterministic system.</p>
+
+  <h3>Manus — less structure, more intelligence</h3>
+  <p>A general agent that builds "hands" for the model rather than training models: every task gets a <b>full virtual machine</b> (file system, terminal, real browser). Core philosophy: <b>less structure, more intelligence</b> — zero predefined workflows; a simple, robust loop hands maximum room to the model. Chose Claude for long-horizon planning, tool use, and agentic alignment.</p>
+
+  <h3>Shopify — Roast (deterministic × agentic)</h3>
+  <p>Some work is exploratory (great for agentic Claude Code); some is a predictable, repeatable pipeline (great for structured <b>workflow orchestration</b>). Roast interleaves them: deterministic steps (run the type checker, run coverage) with non-deterministic Claude steps — bidirectionally (Roast as a Claude Code tool, and Claude Code SDK as a Roast step). Avoids the <b>accumulation of entropy</b> from handing an agent one giant task.</p>
+
+  <h3>Startups &amp; Students</h3>
+  <p><b>Startups:</b> Tempo (IDE for PMs/designers), Zencoder (agents across the SDLC), Gamma (web search lifted deck accuracy), Baz (AI code review, PRs close ~10× faster), Refusion (Claude writes song lyrics), Create (text-to-app). Recurring pattern: model upgrades (3.5 → 3.7 → 4) drove step-changes; the edge is <b>pace of innovation</b> and flexibility, not a static moat. <b>Students:</b> Stanford (X-ray simulation to detect nuclear payloads in orbit, built with Claude), Berkeley (learned to code "top-down" via Claude), plus multi-agent hackathon projects — the theme: <b>no learning curve is too steep anymore</b>; use Claude as infrastructure you orchestrate.</p>
+  `,
+  takeaways:[
+    "Canva: choose models on the whole UX; prototype off-repo; make AI limits visible.",
+    "Databricks: connect to your data; decompose prompts into tunable chains; govern + eval.",
+    "Manus: less structure, more intelligence — give the model a computer and room.",
+    "Shopify: interleave deterministic workflows with agentic steps to fight entropy."
+  ],
+  quiz:[
+    {q:"Canva's key model-selection lesson was:",
+     options:["Pick purely by benchmark scores","Evaluate the whole user experience — underspecified prompts, web-design quality, SVG/animation, delight","Always pick the cheapest model","Only latency matters"],
+     answer:1,
+     explain:"Canva judged models on the complete UX (delightfulness, handling vague prompts, beautiful design, SVGs) — not just benchmarks."},
+    {q:"How did FactSet (Databricks talk) jump from 59% to 85% accuracy?",
+     options:["A bigger single prompt","Decomposing the prompt into a tunable multi-step chain","Removing all tools","Turning off evals"],
+     answer:1,
+     explain:"Breaking the mega-prompt into steps let them tune each stage — accuracy up, latency down."},
+    {q:"Manus's guiding philosophy is:",
+     options:["More structure, more rules","Less structure, more intelligence — a simple loop plus a full VM for the model","Fine-tune a custom model per task","Predefine a workflow for every use case"],
+     answer:1,
+     explain:"Manus builds 'hands' (a VM with terminal/browser) and hands maximum room to the model — zero predefined workflows."},
+    {q:"Shopify's Roast exists to:",
+     options:["Replace Claude Code entirely","Interleave deterministic workflow steps with non-deterministic agentic steps to avoid entropy accumulation","Only run in the cloud","Do image generation"],
+     answer:1,
+     explain:"Roast combines predictable pipeline steps with Claude steps (both directions), avoiding the entropy of one giant agentic task."},
+    {q:"A recurring theme across the startup spotlights was:",
+     options:["A permanent technical moat","Model upgrades (3.5→3.7→4) drove step-changes; the edge is pace of innovation and flexibility","Avoiding Claude for production","Building everything without any models"],
+     answer:1,
+     explain:"Founders repeatedly cited model upgrades as inflection points and framed their advantage as speed/flexibility rather than a static moat."}
+  ]
+}
+];
+
+/* ---------------- APP LOGIC ---------------- */
+const state = { done:{}, view:"home" };
+const nav = document.getElementById('nav');
+const main = document.getElementById('main');
+
+function buildNav(){
+  let html = `<div class="navitem ${state.view==='home'?'active':''}" onclick="go('home')">
+      <span class="nx">🏠</span><span>Overview &amp; Learning Path</span></div>
+      <div class="navsec">Modules</div>`;
+  MODULES.forEach((m,i)=>{
+    html += `<div class="navitem ${state.view===m.id?'active':''} ${state.done[m.id]?'done':''}" onclick="go('${m.id}')">
+      <span class="ck">${state.done[m.id]?'✓':''}</span>
+      <span>${m.nav}</span></div>`;
+  });
+  nav.innerHTML = html;
+  const n = Object.keys(state.done).filter(k=>state.done[k]).length;
+  document.getElementById('progfill').style.width = (n/MODULES.length*100)+'%';
+  document.getElementById('progtxt').textContent = `${n} of ${MODULES.length} modules complete`;
+}
+
+function go(id){
+  state.view = id;
+  window.scrollTo(0,0);
+  document.querySelector('.sidebar').classList.remove('open');
+  if(id==='home') renderHome(); else renderModule(id);
+  buildNav();
+}
+window.go = go;
+
+function vidHTML(videos){
+  return `<div class="vids">` + videos.map(v=>`
+    <a class="vid" href="${YT(v.id)}" target="_blank" rel="noopener">
+      <span class="play">▶</span>
+      <span><span class="vt">${v.t}</span><br><span class="vm">${v.m}</span></span>
+      <span class="ar">↗</span>
+    </a>`).join('') + `</div>`;
+}
+
+function renderHome(){
+  const totalQ = MODULES.reduce((a,m)=>a+m.quiz.length,0);
+  let cards = MODULES.map((m,i)=>`
+    <div class="modcard" onclick="go('${m.id}')">
+      <div class="mnum">MODULE ${i+1} ${state.done[m.id]?'· ✓ done':''}</div>
+      <h4>${m.title}</h4>
+      <p>${m.lede}</p>
+    </div>`).join('');
+  main.innerHTML = `
+    <div class="hero">
+      <div class="kicker">Anthropic's First Developer Conference · May 22, 2025</div>
+      <h2 class="title">Code w/ Claude — Interactive Learning Hub</h2>
+      <p class="lede">A hands-on, developer-focused breakdown of all 20 conference talks, grouped into ${MODULES.length} topic modules. Each module has a summary, a practical tutorial, links to the source videos, and a scored quiz.</p>
+    </div>
+    <div class="stat">
+      <div class="s"><b>20</b><span>talks distilled</span></div>
+      <div class="s"><b>${MODULES.length}</b><span>topic modules</span></div>
+      <div class="s"><b>${totalQ}</b><span>quiz questions</span></div>
+    </div>
+    <div class="card">
+      <h3>Suggested learning path</h3>
+      <div class="path">
+        <div class="pstep"><b>Foundations</b> — Platform (1) &amp; Claude 4 Models (2). Know the surface area and what changed.</div>
+        <div class="pstep"><b>Build with the tools</b> — Claude Code (3) &amp; the SDK/Headless automation (4).</div>
+        <div class="pstep"><b>Get the model to do what you want</b> — Prompting (5) &amp; Tool Use in Practice (7).</div>
+        <div class="pstep"><b>Connect &amp; scale</b> — MCP Deep Dive (6) &amp; Claude in the Cloud (8).</div>
+        <div class="pstep"><b>Ship responsibly &amp; learn from the field</b> — Vibe Coding in Prod (9) &amp; Customer Spotlights (10).</div>
+      </div>
+    </div>
+    <h3>All modules</h3>
+    <div class="modgrid">${cards}</div>
+    <div class="callout blue" style="margin-top:24px"><b>How progress works:</b> score <b>75%+</b> on a module's quiz to mark it complete. Progress is tracked for this session in the sidebar. Videos open on YouTube in a new tab.</div>
+  `;
+}
+
+function renderModule(id){
+  const idx = MODULES.findIndex(m=>m.id===id);
+  const m = MODULES[idx];
+  const prev = idx>0 ? MODULES[idx-1] : null;
+  const next = idx<MODULES.length-1 ? MODULES[idx+1] : null;
+
+  main.innerHTML = `
+    <div class="hero">
+      <div class="kicker">${m.kicker}</div>
+      <h2 class="title">${m.title}</h2>
+      <p class="lede">${m.lede}</p>
+      <div style="margin-top:12px">${m.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">📺 Watch these talks</h3>
+      ${vidHTML(m.videos)}
+    </div>
+
+    <div class="card">
+      ${m.body}
+      <h4>Key takeaways</h4>
+      <ul>${m.takeaways.map(t=>`<li>${t}</li>`).join('')}</ul>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">🧠 Check yourself</h3>
+      <p class="lede" style="font-size:15px">Answer all ${m.quiz.length} questions, then submit. You need 75% to complete this module.</p>
+      <div class="quiz" id="quiz">
+        ${m.quiz.map((q,qi)=>`
+          <div class="q" data-qi="${qi}">
+            <div class="qh"><span class="qn">Q${qi+1}.</span><span>${q.q}</span></div>
+            ${q.options.map((o,oi)=>`<label class="opt" data-oi="${oi}" onclick="pick(${qi},${oi})">${o}</label>`).join('')}
+            <div class="expl" id="expl-${qi}"></div>
+          </div>`).join('')}
+      </div>
+      <div class="quizbar">
+        <button class="btn" id="submitBtn" onclick="submitQuiz('${id}')">Submit answers</button>
+        <button class="btn ghost" onclick="resetQuiz('${id}')">Reset</button>
+        <span class="score" id="scoreOut"></span>
+      </div>
+    </div>
+
+    <div class="navfoot">
+      ${prev?`<button class="btn ghost" onclick="go('${prev.id}')">← ${prev.nav}</button>`:`<span></span>`}
+      ${next?`<button class="btn" onclick="go('${next.id}')">${next.nav} →</button>`:`<button class="btn" onclick="go('home')">Back to overview</button>`}
+    </div>
+  `;
+  quizAnswers = {};
+}
+
+let quizAnswers = {};
+function pick(qi,oi){
+  if(document.querySelector(`.q[data-qi="${qi}"] .opt.disabled`)) return; // locked after submit
+  quizAnswers[qi]=oi;
+  const q = document.querySelector(`.q[data-qi="${qi}"]`);
+  q.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));
+  q.querySelector(`.opt[data-oi="${oi}"]`).classList.add('sel');
+}
+window.pick = pick;
+
+function submitQuiz(id){
+  const m = MODULES.find(x=>x.id===id);
+  if(Object.keys(quizAnswers).length < m.quiz.length){
+    const out = document.getElementById('scoreOut');
+    out.textContent = 'Please answer every question first.';
+    out.className = 'score fail';
+    return;
+  }
+  let correct = 0;
+  m.quiz.forEach((q,qi)=>{
+    const qEl = document.querySelector(`.q[data-qi="${qi}"]`);
+    qEl.querySelectorAll('.opt').forEach(o=>{
+      o.classList.add('disabled');
+      const oi = +o.dataset.oi;
+      if(oi===q.answer) o.classList.add('correct');
+      if(oi===quizAnswers[qi] && oi!==q.answer) o.classList.add('wrong');
+    });
+    if(quizAnswers[qi]===q.answer) correct++;
+    const ex = document.getElementById('expl-'+qi);
+    const got = quizAnswers[qi]===q.answer;
+    ex.innerHTML = `<b>${got?'✓ Correct.':'✗ Not quite.'}</b> ${q.explain}`;
+    ex.classList.add('show');
+  });
+  const pct = Math.round(correct/m.quiz.length*100);
+  const out = document.getElementById('scoreOut');
+  const pass = pct>=75;
+  out.textContent = `Score: ${correct}/${m.quiz.length} (${pct}%) — ${pass?'passed ✓':'need 75% to pass'}`;
+  out.className = 'score ' + (pass?'pass':'fail');
+  document.getElementById('submitBtn').disabled = true;
+  if(pass){ state.done[id]=true; }
+  buildNav();
+}
+window.submitQuiz = submitQuiz;
+
+function resetQuiz(id){
+  quizAnswers={};
+  renderModule(id);
+  buildNav();
+}
+window.resetQuiz = resetQuiz;
+
+/* init */
+renderHome();
+buildNav();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "code-with-claude-hub",
+  "version": "1.0.0",
+  "description": "Interactive learning hub for Anthropic's Code w/ Claude developer conference",
+  "scripts": {
+    "start": "serve -s . -l ${PORT:-3000}"
+  },
+  "dependencies": {
+    "serve": "^14.2.4"
+  }
+}
